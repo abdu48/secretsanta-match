@@ -396,13 +396,13 @@
     body:has(.verification[open]) { overflow: hidden; }
 
     .verification {
-      width: min(384px, calc(100% - 32px));
-      padding: 24px;
-      border: 0;
-      border-radius: 12px;
+      width: min(304px, calc(100% - 32px));
+      padding: 0;
+      border: 1px solid #d3d3d3;
+      border-radius: 3px;
       background: #fff;
-      color: #2b2b2b;
-      box-shadow: 0 18px 52px #3a1d1b40;
+      color: #282727;
+      box-shadow: 0 0 4px 1px #00000014;
     }
 
     .verification::backdrop {
@@ -410,35 +410,44 @@
       backdrop-filter: blur(7px);
     }
 
-    .verification h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.012em; }
-    .verification p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
-
     .verification-button {
       display: flex;
       align-items: center;
-      gap: 13px;
+      gap: 12px;
       width: 100%;
-      min-height: 58px;
-      margin-top: 18px;
-      padding: 12px 14px;
-      border: 1px solid #d6d6d6;
-      border-radius: 4px;
-      background: #f9f9f9;
-      color: #2b2b2b;
+      min-height: 74px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 3px;
+      background: #fff;
+      color: #282727;
       text-align: left;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 400;
     }
 
-    .verification-button:hover { background: #f1f1f1; }
+    .verification:focus { outline: none; }
+    .verification-button:hover { background: #f9f9f9; }
+    .verification-button:focus-visible { outline: 2px solid #4d90fe; outline-offset: -2px; }
 
     .verification-box {
-      flex: 0 0 26px;
-      height: 26px;
+      flex: 0 0 28px;
+      height: 28px;
       border: 2px solid #c1c1c1;
       border-radius: 2px;
       background: #fff;
     }
+
+    .verification-brand {
+      display: grid;
+      justify-items: center;
+      gap: 1px;
+      margin-left: auto;
+      color: #9aa0a6;
+    }
+
+    .verification-brand svg { display: block; width: 26px; height: 26px; }
+    .verification-brand span { font-size: 8px; line-height: 1.2; color: #6b6b6b; }
 
     .verification-button.is-checking {
       background: #f1f1f1;
@@ -813,12 +822,17 @@
     </div>
   </main>
 
-  <dialog id="verification" class="verification" aria-labelledby="verification-title" aria-describedby="verification-help">
-    <h2 id="verification-title">Verify to continue</h2>
-    <p id="verification-help">Complete this check to view your drawn name.</p>
-    <button id="verify" class="verification-button" type="button" autofocus>
+  <dialog id="verification" class="verification" tabindex="-1" aria-label="I'm not a robot">
+    <button id="verify" class="verification-button" type="button">
       <span class="verification-box" aria-hidden="true"></span>
-      <span id="verify-label">I am not a robot</span>
+      <span id="verify-label">I'm not a robot</span>
+      <span class="verification-brand" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l7 3v5.4c0 4.4-2.9 8-7 9.6-4.1-1.6-7-5.2-7-9.6V6z"/>
+          <path d="M8.6 11.8l2.4 2.4 4.4-4.6"/>
+        </svg>
+        <span>Privacy - Terms</span>
+      </span>
     </button>
   </dialog>
 
@@ -959,16 +973,20 @@
       }
     }
 
+    function openVerification() {
+      if (verification.open) return;
+      verification.showModal();
+      verification.focus();
+    }
+
     function closeReveal() {
       ++attempt;
       releaseMedia(activeMedia);
       reveal.close();
-      verification.showModal();
+      openVerification();
     }
 
-    viewDraw.addEventListener('click', () => {
-      if (!verification.open) verification.showModal();
-    });
+    viewDraw.addEventListener('click', openVerification);
 
     verify.addEventListener('click', async () => {
       if (verify.disabled) return;
@@ -983,7 +1001,7 @@
       verify.classList.remove('is-checking');
       verify.removeAttribute('aria-busy');
       verify.disabled = false;
-      verifyLabel.textContent = 'I am not a robot';
+      verifyLabel.textContent = "I'm not a robot";
 
       verification.close();
       reveal.showModal();
@@ -1005,7 +1023,7 @@
     video.addEventListener('error', handleMediaError);
     audio.addEventListener('error', handleMediaError);
     primeVideo();
-    verification.showModal();
+    openVerification();
   </script>
 </body>
 </html>
