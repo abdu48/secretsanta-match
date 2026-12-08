@@ -4,8 +4,8 @@ A single-file Secret Santa dashboard: participants, wish lists, group messages, 
 
 - **Live site:** https://abdu48.github.io/secretsanta-match/
 - `index.html` — the entire site, no build step or dependencies
-- `rickroll.mp4` — reveal video (H.264/AAC, 720p)
-- `rickroll.mp3` — audio-only fallback
+- `rickroll.mp4` — reveal video (H.264 Main / AAC, 854×480, ~10 MB, faststart)
+- `rickroll.mp3` — audio-only fallback (128 kbps)
 - `holiday-gifts.jpg` — artwork used by the fallback player
 
 ## How it works
