@@ -440,6 +440,32 @@
       background: #fff;
     }
 
+    .verification-button.is-checking {
+      background: #f1f1f1;
+      color: #6d6d6d;
+      cursor: progress;
+    }
+
+    .verification-button.is-checking .verification-box {
+      border-radius: 50%;
+      border-color: #dcdcdc;
+      border-top-color: var(--blue);
+      animation: spin 0.7s linear infinite;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid #ffffff2e;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
     .reveal {
       position: fixed;
       inset: 0;
@@ -791,7 +817,8 @@
     <h2 id="verification-title">Verify to continue</h2>
     <p id="verification-help">Complete this check to view your drawn name.</p>
     <button id="verify" class="verification-button" type="button" autofocus>
-      <span class="verification-box" aria-hidden="true"></span>I am not a robot
+      <span class="verification-box" aria-hidden="true"></span>
+      <span id="verify-label">I am not a robot</span>
     </button>
   </dialog>
 
@@ -801,7 +828,7 @@
       <button id="close" class="player-button" type="button" autofocus>Close</button>
     </header>
     <div class="player">
-      <video id="video" controls playsinline loop preload="none" aria-label="Never Gonna Give You Up"></video>
+      <video id="video" controls playsinline loop preload="auto" aria-label="Never Gonna Give You Up"></video>
       <div id="audio-player" class="audio-player" hidden>
         <div class="audio-content">
           <img src="./holiday-gifts.jpg" alt="" width="1280" height="853">
@@ -811,6 +838,7 @@
         </div>
       </div>
       <div id="playback-message" class="playback-message" hidden>
+        <div id="playback-spinner" class="spinner" aria-hidden="true"></div>
         <p id="playback-status" role="status"></p>
         <button id="retry" class="player-button" type="button" hidden>Try again</button>
       </div>
@@ -829,17 +857,21 @@
     const viewDraw = document.getElementById('view-draw');
     const verification = document.getElementById('verification');
     const verify = document.getElementById('verify');
+    const verifyLabel = document.getElementById('verify-label');
     const reveal = document.getElementById('reveal');
     const close = document.getElementById('close');
     const message = document.getElementById('playback-message');
+    const spinner = document.getElementById('playback-spinner');
     const status = document.getElementById('playback-status');
     const retry = document.getElementById('retry');
+    const loadedSrc = new WeakMap();
     let attempt = 0;
     let activeMedia = video;
 
     function showStatus(text, action) {
       message.hidden = false;
       status.textContent = text;
+      spinner.hidden = Boolean(action);
       retry.hidden = !action;
       if (action) retry.textContent = action;
     }
@@ -847,7 +879,36 @@
     function releaseMedia(media) {
       media.pause();
       media.removeAttribute('src');
+      loadedSrc.delete(media);
       media.load();
+    }
+
+    function primeVideo() {
+      if (!video.getAttribute('src') && loadedSrc.get(video) !== sources[0].url) {
+        video.src = sources[0].url;
+        loadedSrc.set(video, sources[0].url);
+        video.load();
+      }
+    }
+
+    function whenPlayable(media, timeout) {
+      if (media.readyState >= 3) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        let timer;
+        const finish = (value) => {
+          media.removeEventListener('canplay', ready);
+          media.removeEventListener('canplaythrough', ready);
+          media.removeEventListener('error', failed);
+          clearTimeout(timer);
+          resolve(value);
+        };
+        const ready = () => finish(true);
+        const failed = () => finish(false);
+        media.addEventListener('canplay', ready);
+        media.addEventListener('canplaythrough', ready);
+        media.addEventListener('error', failed);
+        timer = setTimeout(() => finish(media.readyState >= 3), timeout);
+      });
     }
 
     async function playReveal() {
@@ -859,7 +920,11 @@
         activeMedia = element;
         video.hidden = element !== video;
         audioPlayer.hidden = element !== audio;
-        element.src = url;
+        if (loadedSrc.get(element) !== url) {
+          element.src = url;
+          loadedSrc.set(element, url);
+        }
+        if (element.error) element.load();
         try {
           await element.play();
           if (currentAttempt === attempt) message.hidden = true;
@@ -904,11 +969,27 @@
     viewDraw.addEventListener('click', () => {
       if (!verification.open) verification.showModal();
     });
-    verify.addEventListener('click', () => {
+
+    verify.addEventListener('click', async () => {
+      if (verify.disabled) return;
+      verify.disabled = true;
+      verify.classList.add('is-checking');
+      verify.setAttribute('aria-busy', 'true');
+      verifyLabel.textContent = 'Verifying…';
+
+      primeVideo();
+      await whenPlayable(video, 6000);
+
+      verify.classList.remove('is-checking');
+      verify.removeAttribute('aria-busy');
+      verify.disabled = false;
+      verifyLabel.textContent = 'I am not a robot';
+
       verification.close();
       reveal.showModal();
       void playReveal();
     });
+
     retry.addEventListener('click', () => void retryPlayback());
     close.addEventListener('click', closeReveal);
     reveal.addEventListener('cancel', (event) => {
@@ -923,6 +1004,7 @@
 
     video.addEventListener('error', handleMediaError);
     audio.addEventListener('error', handleMediaError);
+    primeVideo();
     verification.showModal();
   </script>
 </body>
